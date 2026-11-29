@@ -24,11 +24,13 @@ vi.mock('../../src/api/index.js', async (importOriginal) => {
       data: mockAgents.find(a => a.id === options.path.agentId),
       response: { status: 200 },
     })),
+    deleteAgent: vi.fn().mockResolvedValue({ response: { status: 204 } }),
   };
 });
 
 import { initializeRouter, navigate } from '../../src/pages/router.js';
 import { protectRoute } from '../../src/auth/auth-guard.js';
+import { deleteAgent } from '../../src/api/index.js';
 import { mockAgents } from '../mocks/agent-data.js';
 
 describe('Agents page routing (Integration)', () => {
@@ -93,5 +95,32 @@ describe('Agents page routing (Integration)', () => {
     expect(protectRoute).toHaveBeenCalledWith('/agent');
     expect(window.location.pathname).toBe('/agent');
     expect(appRoot.querySelector('.agents-page .agent-states-widget')).toBeTruthy();
+  });
+
+  it('removes an agent with two clicks, closes its panel and shows a toast', async () => {
+    await vi.waitFor(() => {
+      expect(appRoot.querySelectorAll('.agent-states-row')).toHaveLength(mockAgents.length);
+    });
+
+    const row = appRoot.querySelector<HTMLTableRowElement>('.agent-states-row')!;
+    const agentId = row.dataset.agentId!;
+    const panel = appRoot.querySelector<HTMLElement>('#side-panel')!;
+    row.querySelector<HTMLElement>('.agent-states-row__name')!.click();
+    expect(panel.classList.contains('side-panel--open')).toBe(true);
+
+    const remove = row.querySelector<HTMLButtonElement>('[data-action="remove-agent"]')!;
+    remove.click();
+    expect(remove.dataset.confirming).toBe('true');
+    expect(deleteAgent).not.toHaveBeenCalled();
+
+    remove.click();
+
+    expect(deleteAgent).toHaveBeenCalledWith(expect.objectContaining({ path: { agentId } }));
+    await vi.waitFor(() => {
+      expect(appRoot.querySelector(`.agent-states-row[data-agent-id="${agentId}"]`)).toBeNull();
+    });
+    expect(appRoot.querySelectorAll('.agent-states-row')).toHaveLength(mockAgents.length - 1);
+    expect(panel.classList.contains('side-panel--open')).toBe(false);
+    expect(appRoot.querySelector('.toast--success')).toBeTruthy();
   });
 });
