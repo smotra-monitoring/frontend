@@ -43,6 +43,22 @@ command palette, toast notifications).
 Periodic refresh works exactly as on the dashboard: the widget subscribes to the
 [Refresh State](refresh-manager.md), controlled by the toolbar's refresh dropdown.
 
+### Removing an agent
+
+Each row has a trash button after the details chevron. It uses an inline **two-step confirmation**,
+like the session buttons in [Settings](settings-page.md): the first click turns it solid red (and its
+`aria-label` becomes "Confirm removal of agent ..."); a second click removes the agent. It disarms after
+4 seconds or when it loses focus. The armed state is a DOM attribute (`data-confirming`), so a table
+re-render (refresh poll, WebSocket update, sorting) also disarms it.
+
+- `removeAgentById()` in `src/services/agent-service.ts` calls the generated `deleteAgent` SDK function
+  (`DELETE /agents/{agentId}`, `204`). HTTP failures are returned as `{ ok: false, message, status }`; only network failures reject.
+- On success the agent is removed from the agent state, and the details side panel is closed if it showed
+  that agent. A `404` is treated as already removed.
+- `AgentStatesWidget` reports the outcome through `onRemoved` / `onRemoveFailed`; `AgentsPage` shows them
+  as toasts. On failure the row stays and the button is usable again.
+- The click is handled before the row click, so it does not open the details panel.
+
 ### Circular import fix
 
 `Sidebar` previously imported `navigate` from `router.ts`. Because the router now imports

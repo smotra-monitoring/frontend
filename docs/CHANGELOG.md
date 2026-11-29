@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Remove agent**: Each row on `/agent` has a trash button next to the details chevron with a two-click confirmation (first click turns it red, it reverts after 4 seconds or on blur); the second click calls `DELETE /agents/{agentId}`; see `docs/features/agents-page.md`
+  - Removes the agent from the list, closes the details panel if it showed that agent, and reports success or failure with a toast
+  - New `src/services/agent-service.ts` (`removeAgentById` returns a `RemoveAgentResult` instead of throwing on HTTP errors)
 - **Agent details side panel**: Clicking an agent row on `/agent` opens a non-modal overlay panel on the right with foldable **General**, **Network** and **Config patch preview** sections; see `docs/features/agent-details-panel.md`
   - The Desired config version in each row is now a button that opens the panel with the stored configuration patch (`GET /agent/{agentId}/configuration`) fetched and shown
   - The config is fetched on open and on swap only, never refetched automatically
