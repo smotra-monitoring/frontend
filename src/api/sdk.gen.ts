@@ -3,7 +3,7 @@
 import { client } from './client.gen.js';
 import { type Client, type ClientMeta, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client/index.js';
 import { acknowledgeAlertResponseTransformer, authRefreshResponseTransformer, getAgentConfigurationResponseTransformer, getAgentResponseTransformer, getAlertResponseTransformer, getMetricsResponseTransformer, getOrganizationResponseTransformer, getResultReportResponseTransformer, getUserResponseTransformer, getWebSocketTokenResponseTransformer, healthCheckResponseTransformer, listAgentsResponseTransformer, listAlertsResponseTransformer, listOrganizationsResponseTransformer, listSessionsResponseTransformer, listUsersResponseTransformer, oauth2TokenResponseTransformer, patchUserResponseTransformer, postCreateOrganizationResponseTransformer, postCreateUserResponseTransformer, registerAgentSelfResponseTransformer, sendAgentHeartbeatResponseTransformer, submitAgentResultsResponseTransformer, updateUserRolesResponseTransformer } from './transformers.gen.js';
-import type { AcknowledgeAlertData, AcknowledgeAlertErrors, AcknowledgeAlertResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, CreateAlertData, CreateAlertErrors, CreateAlertResponses, DeleteAlertData, DeleteAlertErrors, DeleteAlertResponses, DeleteUserData, DeleteUserErrors, DeleteUserResponses, GetAgentClaimStatusData, GetAgentClaimStatusErrors, GetAgentClaimStatusResponses, GetAgentConfigurationData, GetAgentConfigurationErrors, GetAgentConfigurationResponses, GetAgentData, GetAgentErrors, GetAgentResponses, GetAlertData, GetAlertErrors, GetAlertResponses, GetMetricsData, GetMetricsResponses, GetOrganizationData, GetOrganizationResponses, GetResultReportData, GetResultReportErrors, GetResultReportResponses, GetSummaryData, GetSummaryResponses, GetUserData, GetUserErrors, GetUserInfoData, GetUserInfoErrors, GetUserInfoResponses, GetUserResponses, GetWebSocketTokenData, GetWebSocketTokenErrors, GetWebSocketTokenResponses, HealthCheckData, HealthCheckErrors, HealthCheckResponses, ListAgentsData, ListAgentsErrors, ListAgentsResponses, ListAlertsData, ListAlertsResponses, ListOrganizationsData, ListOrganizationsResponses, ListSessionsData, ListSessionsErrors, ListSessionsResponses, ListUsersData, ListUsersResponses, LivenessCheckData, LivenessCheckResponses, LogoutData, LogoutErrors, LogoutResponses, Oauth2AuthorizeData, Oauth2AuthorizeErrors, Oauth2CallbackData, Oauth2RevokeData, Oauth2RevokeErrors, Oauth2RevokeResponses, Oauth2TokenData, Oauth2TokenErrors, Oauth2TokenResponses, PatchUserData, PatchUserErrors, PatchUserResponses, PostClaimAgentData, PostClaimAgentErrors, PostClaimAgentResponses, PostCreateOrganizationData, PostCreateOrganizationResponses, PostCreateUserData, PostCreateUserErrors, PostCreateUserResponses, PrometheusMetricsData, PrometheusMetricsResponses, PurgeSessionData, PurgeSessionErrors, PurgeSessionResponses, PurgeSessionsData, PurgeSessionsErrors, PurgeSessionsResponses, ReadinessCheckData, ReadinessCheckErrors, ReadinessCheckResponses, RegisterAgentSelfData, RegisterAgentSelfErrors, RegisterAgentSelfResponses, SendAgentHeartbeatData, SendAgentHeartbeatErrors, SendAgentHeartbeatResponses, SubmitAgentResultsData, SubmitAgentResultsErrors, SubmitAgentResultsResponses, UpdateUserRolesData, UpdateUserRolesResponses } from './types.gen.js';
+import type { AcknowledgeAlertData, AcknowledgeAlertErrors, AcknowledgeAlertResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, CreateAlertData, CreateAlertErrors, CreateAlertResponses, DeleteAgentData, DeleteAgentErrors, DeleteAgentResponses, DeleteAlertData, DeleteAlertErrors, DeleteAlertResponses, DeleteUserData, DeleteUserErrors, DeleteUserResponses, GetAgentClaimStatusData, GetAgentClaimStatusErrors, GetAgentClaimStatusResponses, GetAgentConfigurationData, GetAgentConfigurationErrors, GetAgentConfigurationResponses, GetAgentData, GetAgentErrors, GetAgentResponses, GetAlertData, GetAlertErrors, GetAlertResponses, GetMetricsData, GetMetricsResponses, GetOrganizationData, GetOrganizationResponses, GetResultReportData, GetResultReportErrors, GetResultReportResponses, GetSummaryData, GetSummaryResponses, GetUserData, GetUserErrors, GetUserInfoData, GetUserInfoErrors, GetUserInfoResponses, GetUserResponses, GetWebSocketTokenData, GetWebSocketTokenErrors, GetWebSocketTokenResponses, HealthCheckData, HealthCheckErrors, HealthCheckResponses, ListAgentsData, ListAgentsErrors, ListAgentsResponses, ListAlertsData, ListAlertsResponses, ListOrganizationsData, ListOrganizationsResponses, ListSessionsData, ListSessionsErrors, ListSessionsResponses, ListUsersData, ListUsersResponses, LivenessCheckData, LivenessCheckResponses, LogoutData, LogoutErrors, LogoutResponses, Oauth2AuthorizeData, Oauth2AuthorizeErrors, Oauth2CallbackData, Oauth2RevokeData, Oauth2RevokeErrors, Oauth2RevokeResponses, Oauth2TokenData, Oauth2TokenErrors, Oauth2TokenResponses, PatchUserData, PatchUserErrors, PatchUserResponses, PostClaimAgentData, PostClaimAgentErrors, PostClaimAgentResponses, PostCreateOrganizationData, PostCreateOrganizationResponses, PostCreateUserData, PostCreateUserErrors, PostCreateUserResponses, PrometheusMetricsData, PrometheusMetricsResponses, PurgeSessionData, PurgeSessionErrors, PurgeSessionResponses, PurgeSessionsData, PurgeSessionsErrors, PurgeSessionsResponses, ReadinessCheckData, ReadinessCheckErrors, ReadinessCheckResponses, RegisterAgentSelfData, RegisterAgentSelfErrors, RegisterAgentSelfResponses, SendAgentHeartbeatData, SendAgentHeartbeatErrors, SendAgentHeartbeatResponses, SubmitAgentResultsData, SubmitAgentResultsErrors, SubmitAgentResultsResponses, UpdateUserRolesData, UpdateUserRolesResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -182,6 +182,28 @@ export const listAgents = <ThrowOnError extends boolean = false>(options?: Optio
       type: 'http'
     }],
   url: '/agents',
+  ...options
+});
+
+/**
+ * Remove an agent
+ *
+ * Permanently removes an agent belonging to the authenticated user's workspace.
+ *
+ * The agent's API key stops working immediately. Its tags, check results and
+ * vitals are deleted with it. Endpoints linked to the agent are kept but become
+ * unlinked. This operation cannot be undone.
+ *
+ * **Permissions:** Requires a valid OAuth2 session. Agent API keys are not accepted.
+ *
+ */
+export const deleteAgent = <ThrowOnError extends boolean = false>(options: Options<DeleteAgentData, ThrowOnError>): RequestResult<DeleteAgentResponses, DeleteAgentErrors, ThrowOnError> => (options.client ?? client).delete<DeleteAgentResponses, DeleteAgentErrors, ThrowOnError>({
+  security: [{
+      key: 'OAuth2AuthorizationCode',
+      scheme: 'bearer',
+      type: 'http'
+    }],
+  url: '/agents/{agentId}',
   ...options
 });
 
