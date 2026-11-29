@@ -41,6 +41,7 @@ A bug fix is **not complete** until:
 - **Accessibility**: WCAG 2.1 AA — all touch targets 44px+, ARIA labels on all interactive elements, respect `prefers-reduced-motion`.
 - **No CSS-in-JS**: All styles in `public/css/` plain CSS files.
 - **No raw fetch**: All API calls via the generated OpenAPI client (`src/api/`). Never manually edit `*.gen.ts` files.
+- **Throw only for exceptional cases**: Return expected failures (HTTP errors, validation) as result values; see `typescript.instructions.md`.
 - **TypeScript classes**: Components are classes extending `BaseComponent`, not functions.
 - **PKCE required**: All OAuth flows must use PKCE. No tokens in URL query parameters.
 

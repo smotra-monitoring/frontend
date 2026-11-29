@@ -21,6 +21,13 @@ applyTo: "src/**/*.ts, tsconfig*.json"
 - Write JSDoc comments for functions and classes.
 - Use ESLint and Prettier for code formatting and linting.
 
+# Error Handling
+
+- Throw only for exceptional cases: programmer errors, violated invariants, and unexpected failures such as network errors.
+- Expected outcomes (HTTP errors from the API client, validation failures, "not found") are returned as values, e.g. a discriminated result `{ ok: true } | { ok: false; message: string; status?: number }`.
+- Do not convert an error already returned by the generated API client into an exception only for the caller to catch it again.
+- Catch only where there is something to do about the error; let unexpected rejections propagate to a boundary (component handler, page) that reports them.
+
 # TypeScript Configuration
 
 The project uses a **three-config TypeScript setup** to separate concerns between IDE type-checking, production builds, and test environments.
