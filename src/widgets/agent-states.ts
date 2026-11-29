@@ -7,6 +7,7 @@
  * Key Features:
  * - Table layout with sortable headers (Name, Status, Last Seen)
  * - Row click opens the agent details side panel; the Desired version button also expands its config preview
+ * - Two-click remove button per row: the first click arms it (red), the second removes the agent
  * - Status derived from lastSeenAt using AGENT_ONLINE_THRESHOLD_MS
  * - Real-time updates via agent state subscription
  */
@@ -14,10 +15,16 @@
 import { BaseComponent } from '../components/base-component.js';
 import type { ComponentState } from '../types/component-types.js';
 import type { Agent, SortOptions, AgentStatus, SortField } from '../types/agent-types.js';
-import { subscribeToAgents, sortAgents, loadAgents } from '../state/agent-state.js';
+import { subscribeToAgents, sortAgents, loadAgents, removeAgent } from '../state/agent-state.js';
+import { removeAgentById, type RemoveAgentResult } from '../services/agent-service.js';
 import { deriveAgentStatus, formatLastSeen } from '../utils/agent-utils.js';
 import { subscribeToRefresh } from '../state/refresh-state.js';
-import { getAgentDetailsPanelState, openAgentDetails, subscribeToAgentDetailsPanel } from '../state/agent-details-panel-state.js';
+import {
+  closeAgentDetails,
+  getAgentDetailsPanelState,
+  openAgentDetails,
+  subscribeToAgentDetailsPanel,
+} from '../state/agent-details-panel-state.js';
 import { SIDE_PANEL_ID } from '../components/side-panel.js';
 import { escapeHtml } from '../utils/dom-helpers.js';
 
@@ -27,16 +34,28 @@ interface AgentStatesWidgetState extends ComponentState {
   sort: SortOptions;
 }
 
+export interface AgentStatesWidgetOptions {
+  onRemoved?: (message: string) => void;
+  onRemoveFailed?: (message: string) => void;
+}
+
+/** Time the first click stays armed before the remove button reverts */
+const CONFIRM_TIMEOUT_MS = 4000;
+
 /**
  * AgentStatesWidget - Table-based agent list that opens a details side panel
  */
 export class AgentStatesWidget extends BaseComponent<AgentStatesWidgetState> {
-  constructor(root: HTMLElement, agents: Agent[] = []) {
+  private readonly options: AgentStatesWidgetOptions;
+  private confirmTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+
+  constructor(root: HTMLElement, agents: Agent[] = [], options: AgentStatesWidgetOptions = {}) {
     super(root, {
-      agents,
+      agents: agents,
       loading: false,
       sort: { field: 'name', direction: 'asc' },
     });
+    this.options = options;
 
     // Subscribe to agent state updates
     this.addSubscription(
@@ -62,7 +81,14 @@ export class AgentStatesWidget extends BaseComponent<AgentStatesWidgetState> {
     );
   }
 
+  onDestroy(): void {
+    this.clearConfirmTimers();
+  }
+
   render(): void {
+    // A re-render replaces the buttons, so pending timers would target detached nodes.
+    this.clearConfirmTimers();
+
     const { agents, loading, sort } = this.state;
     const sortedAgents = sortAgents(agents, sort);
 
@@ -229,6 +255,19 @@ export class AgentStatesWidget extends BaseComponent<AgentStatesWidgetState> {
               <i class="fas fa-chevron-right" aria-hidden="true"></i>
             </span>
           </button>
+          <button
+            type="button"
+            class="button is-small is-ghost agent-remove-btn"
+            data-action="remove-agent"
+            data-agent-id="${agentId}"
+            data-aria-label="Remove agent ${agentName}"
+            data-confirm-aria-label="Confirm removal of agent ${agentName}"
+            aria-label="Remove agent ${agentName}"
+          >
+            <span class="icon">
+              <i class="fas fa-trash" aria-hidden="true"></i>
+            </span>
+          </button>
         </td>
       </tr>
     `;
@@ -284,14 +323,102 @@ export class AgentStatesWidget extends BaseComponent<AgentStatesWidgetState> {
     this.addEventListener(this.root, 'click', (event) => {
       this.handleRowClick(event.target as Element);
     });
+
+    // Disarm when focus leaves the remove button
+    this.addEventListener(this.root, 'focusout', (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('[data-action="remove-agent"]');
+      if (button?.dataset.confirming === 'true') {
+        this.resetConfirm(button);
+      }
+    });
   }
 
   private handleRowClick(target: Element): void {
+    const removeButton = target.closest<HTMLButtonElement>('[data-action="remove-agent"]');
+    if (removeButton) {
+      void this.handleRemoveClick(removeButton);
+      return;
+    }
+
     const agentId = target.closest<HTMLElement>('[data-agent-row]')?.dataset.agentId;
     if (!agentId) return;
 
     const wantsConfig = target.closest('[data-action="show-config"]') !== null;
     openAgentDetails(agentId, { expandConfig: wantsConfig });
+  }
+
+  private async handleRemoveClick(button: HTMLButtonElement): Promise<void> {
+    if (button.disabled) return;
+
+    if (button.dataset.confirming !== 'true') {
+      this.armConfirm(button);
+      return;
+    }
+
+    this.resetConfirm(button);
+    const agentId = button.dataset.agentId;
+    if (!agentId) return;
+
+    button.disabled = true;
+    await this.removeAgentRow(agentId);
+    // No-op on success: the row is re-rendered away.
+    button.disabled = false;
+  }
+
+  /** First click of the two-step confirmation; DOM-only so no re-render happens. */
+  private armConfirm(button: HTMLButtonElement): void {
+    button.dataset.confirming = 'true';
+    const confirmLabel = button.dataset.confirmAriaLabel;
+    if (confirmLabel) button.setAttribute('aria-label', confirmLabel);
+
+    this.confirmTimers.set(
+      button,
+      setTimeout(() => this.resetConfirm(button), CONFIRM_TIMEOUT_MS)
+    );
+  }
+
+  private resetConfirm(button: HTMLButtonElement): void {
+    const timer = this.confirmTimers.get(button);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      this.confirmTimers.delete(button);
+    }
+
+    if (button.dataset.confirming === 'true') {
+      delete button.dataset.confirming;
+      const label = button.dataset.ariaLabel;
+      if (label) button.setAttribute('aria-label', label);
+    }
+  }
+
+  private clearConfirmTimers(): void {
+    this.confirmTimers.forEach(timer => clearTimeout(timer));
+    this.confirmTimers.clear();
+  }
+
+  private async removeAgentRow(agentId: string): Promise<void> {
+    const name = this.state.agents.find(agent => agent.id === agentId)?.name ?? 'Agent';
+
+    let result: RemoveAgentResult;
+    try {
+      result = await removeAgentById(agentId);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Unknown error';
+      this.options.onRemoveFailed?.(`Failed to remove agent "${name}": ${reason}`);
+      return;
+    }
+
+    // 404 means it is already gone, so it still counts as removed.
+    if (!result.ok && result.status !== 404) {
+      this.options.onRemoveFailed?.(`Failed to remove agent "${name}": ${result.message}`);
+      return;
+    }
+
+    if (getAgentDetailsPanelState().agentId === agentId) {
+      closeAgentDetails();
+    }
+    removeAgent(agentId);
+    this.options.onRemoved?.(`Agent "${name}" removed.`);
   }
 
   private updateSelection(selectedAgentId: string | null): void {

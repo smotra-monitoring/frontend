@@ -24,7 +24,7 @@ vi.mock('../../src/api/index.js', async (importOriginal) => {
       data: mockAgents.find(a => a.id === options.path.agentId),
       response: { status: 200 },
     })),
-    deleteAgent: vi.fn().mockResolvedValue({ response: { status: 204 } }),
+    deleteAdgent: vi.fn().mockResolvedValue({ response: { status: 204 } }),
   };
 });
 
