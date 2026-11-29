@@ -84,7 +84,11 @@ export class AgentsPage extends BaseComponent<AgentsPageState> {
 
     const agentStatesContainer = this.query('#agent-states-container');
     if (agentStatesContainer) {
-      this.agentStatesWidget = new AgentStatesWidget(agentStatesContainer, getAgents());
+      this.agentStatesWidget = new AgentStatesWidget(agentStatesContainer, getAgents(), {
+        onRemoved: (message) => this.toastNotification?.success(message),
+        onRemoveFailed: (message) =>
+          this.toastNotification?.show({ message, type: 'error', duration: 5000, dismissible: true }),
+      });
       this.agentStatesWidget.mount();
     }
 

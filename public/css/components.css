@@ -1539,6 +1539,7 @@
 
 .agent-states-row__actions {
   text-align: right;
+  white-space: nowrap;
 }
 
 /* Chevron button */
@@ -1554,6 +1555,62 @@
 
 .chevron-btn:hover {
   transform: scale(1.1);
+}
+
+/* Remove button: same size as the chevron; solid red while awaiting the confirming click.
+   Bulma's .button states are restated so every state stays readable in both themes. */
+.button.agent-remove-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  margin-left: var(--spacing-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-error);
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.button.agent-remove-btn:hover:not(:disabled),
+.button.agent-remove-btn:focus-visible {
+  background-color: rgba(241, 70, 104, 0.12);
+  color: var(--color-error);
+}
+
+.button.agent-remove-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.button.agent-remove-btn[data-confirming='true'],
+.button.agent-remove-btn[data-confirming='true']:hover,
+.button.agent-remove-btn[data-confirming='true']:focus,
+.button.agent-remove-btn[data-confirming='true']:active {
+  background-color: var(--color-error);
+  border-color: var(--color-error);
+  color: #ffffff;
+}
+
+.button.agent-remove-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Touch targets: 44px on mobile and tablet */
+@media (max-width: 1023px) {
+  .button.agent-remove-btn {
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button.agent-remove-btn {
+    transition: none;
+  }
 }
 
 /* Status badge */

@@ -3,7 +3,15 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+vi.mock('../../../src/services/agent-service.js', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../../src/services/agent-service.js')>();
+    return { ...actual, removeAgentById: vi.fn() };
+});
+
 import { AgentStatesWidget } from '../../../src/widgets/agent-states.js';
+import { removeAgentById } from '../../../src/services/agent-service.js';
+import { setAgents, getAgents } from '../../../src/state/agent-state.js';
 import { mockAgents } from '../../mocks/agent-data.js';
 import { deriveAgentStatus } from '../../../src/utils/agent-utils.js';
 import { closeAgentDetails, getAgentDetailsPanelState } from '../../../src/state/agent-details-panel-state.js';
@@ -329,6 +337,139 @@ describe('AgentStatesWidget', () => {
                 const ariaSort = button.getAttribute('aria-sort');
                 expect(['none', 'ascending', 'descending']).toContain(ariaSort);
             });
+        });
+    });
+
+    describe('Removing an agent', () => {
+        const onRemoved = vi.fn();
+        const onRemoveFailed = vi.fn();
+
+        const mountWidget = () => {
+            setAgents(mockAgents);
+            widget = new AgentStatesWidget(container, mockAgents, { onRemoved, onRemoveFailed });
+            widget.mount();
+        };
+        const removeButton = (index = 0) =>
+            container.querySelectorAll<HTMLButtonElement>('[data-action="remove-agent"]')[index]!;
+
+        beforeEach(() => {
+            vi.clearAllMocks();
+            vi.mocked(removeAgentById).mockResolvedValue({ ok: true });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+            setAgents([]);
+        });
+
+        it('renders an accessible remove button on every row', () => {
+            mountWidget();
+
+            expect(container.querySelectorAll('[data-action="remove-agent"]')).toHaveLength(mockAgents.length);
+            expect(removeButton().getAttribute('aria-label')).toMatch(/^Remove agent /);
+            expect(removeButton().querySelector('i')?.getAttribute('aria-hidden')).toBe('true');
+        });
+
+        it('arms on the first click without calling the API or opening the panel', () => {
+            mountWidget();
+
+            removeButton().click();
+
+            expect(removeButton().dataset.confirming).toBe('true');
+            expect(removeButton().getAttribute('aria-label')).toMatch(/^Confirm removal of agent /);
+            expect(removeAgentById).not.toHaveBeenCalled();
+            expect(getAgentDetailsPanelState().agentId).toBeNull();
+        });
+
+        it('removes the agent on the second click', async () => {
+            mountWidget();
+            const target = container.querySelector<HTMLTableRowElement>('.agent-states-row')!;
+            const agentId = target.dataset.agentId!;
+
+            removeButton().click();
+            removeButton().click();
+
+            expect(removeAgentById).toHaveBeenCalledWith(agentId);
+            await vi.waitFor(() => expect(onRemoved).toHaveBeenCalledTimes(1));
+            expect(container.querySelector(`[data-agent-id="${agentId}"]`)).toBeNull();
+            expect(getAgents().some(agent => agent.id === agentId)).toBe(false);
+            expect(onRemoveFailed).not.toHaveBeenCalled();
+        });
+
+        it('disarms after the timeout', () => {
+            vi.useFakeTimers();
+            mountWidget();
+
+            removeButton().click();
+            vi.advanceTimersByTime(4000);
+
+            expect(removeButton().dataset.confirming).toBeUndefined();
+            expect(removeButton().getAttribute('aria-label')).toMatch(/^Remove agent /);
+
+            removeButton().click();
+            expect(removeAgentById).not.toHaveBeenCalled();
+        });
+
+        it('disarms when focus leaves the button', () => {
+            mountWidget();
+
+            removeButton().click();
+            removeButton().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+
+            expect(removeButton().dataset.confirming).toBeUndefined();
+        });
+
+        it('closes the details panel when the open agent is removed', async () => {
+            mountWidget();
+            const row = container.querySelector<HTMLTableRowElement>('.agent-states-row')!;
+            row.click();
+            expect(getAgentDetailsPanelState().agentId).toBe(row.dataset.agentId);
+
+            removeButton().click();
+            removeButton().click();
+
+            await vi.waitFor(() => expect(onRemoved).toHaveBeenCalled());
+            expect(getAgentDetailsPanelState().agentId).toBeNull();
+        });
+
+        it('keeps the row and reports the error when the request fails', async () => {
+            vi.mocked(removeAgentById).mockResolvedValue({ ok: false, message: 'boom', status: 500 });
+            mountWidget();
+
+            removeButton().click();
+            removeButton().click();
+
+            await vi.waitFor(() => expect(onRemoveFailed).toHaveBeenCalledTimes(1));
+            expect(onRemoveFailed.mock.calls[0]![0]).toContain('boom');
+            expect(onRemoved).not.toHaveBeenCalled();
+            expect(container.querySelectorAll('.agent-states-row')).toHaveLength(mockAgents.length);
+            expect(removeButton().disabled).toBe(false);
+        });
+
+        it('keeps the row and reports the error when the request rejects (network failure)', async () => {
+            vi.mocked(removeAgentById).mockRejectedValue(new TypeError('Failed to fetch'));
+            mountWidget();
+
+            removeButton().click();
+            removeButton().click();
+
+            await vi.waitFor(() => expect(onRemoveFailed).toHaveBeenCalledTimes(1));
+            expect(onRemoveFailed.mock.calls[0]![0]).toContain('Failed to fetch');
+            expect(onRemoved).not.toHaveBeenCalled();
+            expect(container.querySelectorAll('.agent-states-row')).toHaveLength(mockAgents.length);
+            expect(removeButton().disabled).toBe(false);
+        });
+
+        it('treats a 404 as already removed', async () => {
+            vi.mocked(removeAgentById).mockResolvedValue({ ok: false, message: 'not found', status: 404 });
+            mountWidget();
+
+            removeButton().click();
+            removeButton().click();
+
+            await vi.waitFor(() => expect(onRemoved).toHaveBeenCalledTimes(1));
+            expect(onRemoveFailed).not.toHaveBeenCalled();
+            expect(container.querySelectorAll('.agent-states-row')).toHaveLength(mockAgents.length - 1);
         });
     });
 

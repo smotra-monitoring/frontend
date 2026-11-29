@@ -1491,6 +1491,48 @@ export type ListAgentsResponses = {
 
 export type ListAgentsResponse = ListAgentsResponses[keyof ListAgentsResponses];
 
+export type DeleteAgentData = {
+  body?: never;
+  path: {
+    /**
+     * Unique identifier for the agent
+     */
+    agentId: UuiDv7;
+  };
+  query?: never;
+  url: '/agents/{agentId}';
+};
+
+export type DeleteAgentErrors = {
+  /**
+   * Bad request - Invalid parameters
+   */
+  400: Error;
+  /**
+   * Unauthorized - Invalid or missing authentication
+   */
+  401: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+};
+
+export type DeleteAgentError = DeleteAgentErrors[keyof DeleteAgentErrors];
+
+export type DeleteAgentResponses = {
+  /**
+   * Agent removed successfully
+   */
+  204: void;
+};
+
+export type DeleteAgentResponse = DeleteAgentResponses[keyof DeleteAgentResponses];
+
 export type GetAgentData = {
   body?: never;
   path: {
