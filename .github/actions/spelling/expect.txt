@@ -1,5 +1,5 @@
 bento
-Bulma
+bulma
 Cantarell
 Chronosphere
 clickable
@@ -23,6 +23,7 @@ Kuchin
 linting
 modals
 neumorphic
+nginxinc
 nodenext
 NVDA
 oidc
@@ -31,7 +32,6 @@ overlaymodal
 pkce
 qux
 refetched
-retryable
 roadmap
 Roboto
 Samsung
@@ -51,5 +51,4 @@ versioning
 viewports
 WCAG
 workflows
-XError
 yml
