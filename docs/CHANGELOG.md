@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `AgentStatus` is only part of the agent-submitted `AgentHeartbeat`; the frontend does not read or render it, so no UI, state or mock changes were needed (build type-checks cleanly)
 
 ### Fixed
+- **Container failed to start under a hardened Kubernetes `securityContext`**: With `capabilities.drop: [ALL]`, Nginx exited with `chown("/var/cache/nginx/client_temp", 101) failed (1: Operation not permitted)`.
+**Root cause:** the `nginx:alpine` image starts the master process as root and needs `CAP_CHOWN`/`CAP_SETUID`/`CAP_SETGID` to prepare cache directories and drop to the `nginx` user
+  - The runtime image is now `nginxinc/nginx-unprivileged:alpine`: runs as UID 101, listens on **8080** (was 80), keeps temp files and the pid file in `/tmp`
+  - Works with `runAsNonRoot: true`; with `readOnlyRootFilesystem: true` mount an `emptyDir` at `/tmp`
+  - Deployments must change `containerPort` (and the Service `targetPort`) from 80 to 8080
 - **Browser sent the user session token in `X-Agent-API-Key`**: `GET /agent/{agentId}/configuration` lists both the agent API key and the bearer scheme, and the generated client fills every listed scheme from the single `auth` callback.
 **Root cause:** the callback ignored which scheme it was asked for and returned the token for all of them
   - Added `bearerAuth` (`src/auth/bearer-auth.ts`), which returns the token only for the `http` bearer scheme; all API call sites use it so the token is sent only as `Authorization: Bearer`

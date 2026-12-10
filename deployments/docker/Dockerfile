@@ -12,11 +12,11 @@ COPY public ./public
 
 RUN npm run build
 
-# Runtime stage: serve static assets with Nginx
-FROM nginx:alpine
+# Runtime stage: serve static assets with Nginx as non-root (UID 101, port 8080, temp files and pid in /tmp)
+FROM nginxinc/nginx-unprivileged:alpine
 
 COPY --from=build /app/public /usr/share/nginx/html
 
-EXPOSE 80
+EXPOSE 8080
 
 CMD ["nginx", "-g", "daemon off;"]
